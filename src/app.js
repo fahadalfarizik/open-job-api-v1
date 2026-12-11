@@ -1,0 +1,35 @@
+import 'dotenv/config';
+import express from 'express';
+import errorHandler from './middlewares/errorHandler.js';
+
+import usersRoutes from './routes/users.js';
+import authenticationsRoutes from './routes/authentications.js';
+import profileRoutes from './routes/profile.js';
+import companiesRoutes from './routes/companies.js';
+import categoriesRoutes from './routes/categories.js';
+import jobsRoutes from './routes/jobs.js';
+import applicationsRoutes from './routes/applications.js';
+import bookmarksRoutes from './routes/bookmarks.js';
+
+const app = express();
+app.use(express.json());
+
+// Registrasi Rute API
+app.use('/users', usersRoutes);
+app.use('/authentications', authenticationsRoutes);
+app.use('/profile', profileRoutes);
+app.use('/companies', companiesRoutes);
+app.use('/categories', categoriesRoutes);
+app.use('/jobs', jobsRoutes);
+app.use('/applications', applicationsRoutes);
+app.use('/bookmarks', bookmarksRoutes);
+
+// Global Error Handler Middleware
+app.use(errorHandler);
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+export default app;

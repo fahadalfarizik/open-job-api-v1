@@ -1,0 +1,111 @@
+import Joi from 'joi';
+
+// Skema untuk pendaftaran/pembuatan user baru
+export const userPayloadSchema = Joi.object({
+  username: Joi.string().min(3).max(50).required().messages({
+    'string.empty': 'Username tidak boleh kosong',
+    'string.min': 'Username minimal 3 karakter',
+    'string.max': 'Username maksimal 50 karakter',
+  }),
+  password: Joi.string().min(6).required().messages({
+    'string.empty': 'Password tidak boleh kosong',
+    'string.min': 'Password minimal 6 karakter',
+  }),
+  fullname: Joi.string().required().messages({
+    'string.empty': 'Nama lengkap tidak boleh kosong',
+  }),
+  role: Joi.string().valid('admin', 'user').default('user'),
+});
+
+// Skema untuk query parameter pencarian user berdasarkan username
+export const userQuerySchema = Joi.object({
+  username: Joi.string().empty('').optional(),
+});
+// Skema untuk POST /authentications (Login)
+export const postAuthenticationPayloadSchema = Joi.object({
+  username: Joi.string().required().messages({
+    'string.empty': 'Username wajib diisi',
+  }),
+  password: Joi.string().required().messages({
+    'string.empty': 'Password wajib diisi',
+  }),
+});
+
+// Skema untuk PUT /authentications (Perbarui Access Token)
+export const putAuthenticationPayloadSchema = Joi.object({
+  refreshToken: Joi.string().required().messages({
+    'string.empty': 'Refresh token wajib diisi',
+  }),
+});
+
+// Skema untuk DELETE /authentications (Logout)
+export const deleteAuthenticationPayloadSchema = Joi.object({
+  refreshToken: Joi.string().required().messages({
+    'string.empty': 'Refresh token wajib diisi',
+  }),
+});
+// Skema untuk Perusahaan (Companies)
+export const companyPayloadSchema = Joi.object({
+  name: Joi.string().required().messages({
+    'string.empty': 'Nama perusahaan tidak boleh kosong',
+  }),
+  location: Joi.string().required().messages({
+    'string.empty': 'Lokasi perusahaan tidak boleh kosong',
+  }),
+  email: Joi.string().email().required().messages({
+    'string.empty': 'Email perusahaan tidak boleh kosong',
+    'string.email': 'Format email tidak valid',
+  }),
+  description: Joi.string().allow('').optional(),
+});
+
+// Skema untuk Kategori (Categories)
+export const categoryPayloadSchema = Joi.object({
+  name: Joi.string().required().messages({
+    'string.empty': 'Nama kategori tidak boleh kosong',
+  }),
+});
+// Skema untuk Payload Lowongan Pekerjaan (Jobs)
+export const jobPayloadSchema = Joi.object({
+  title: Joi.string().required().messages({
+    'string.empty': 'Judul pekerjaan tidak boleh kosong',
+  }),
+  companyId: Joi.string().required().messages({
+    'string.empty': 'ID perusahaan tidak boleh kosong',
+  }),
+  categoryId: Joi.string().required().messages({
+    'string.empty': 'ID kategori tidak boleh kosong',
+  }),
+  location: Joi.string().required().messages({
+    'string.empty': 'Lokasi tidak boleh kosong',
+  }),
+  description: Joi.string().allow('').optional(),
+  salaryMin: Joi.number().min(0).optional(),
+  salaryMax: Joi.number().min(0).optional(),
+});
+
+// Skema untuk Query Parameter Filter Pencarian Pekerjaan
+export const jobQuerySchema = Joi.object({
+  title: Joi.string().empty('').optional(),
+  companyId: Joi.string().empty('').optional(),
+  categoryId: Joi.string().empty('').optional(),
+  location: Joi.string().empty('').optional(),
+});
+// Skema untuk Payload Lamaran (Applications)
+export const applicationPayloadSchema = Joi.object({
+  jobId: Joi.string().required().messages({
+    'string.empty': 'ID pekerjaan tidak boleh kosong',
+  }),
+  resumeUrl: Joi.string().uri().required().messages({
+    'string.empty': 'URL resume tidak boleh kosong',
+    'string.uri': 'Format URL resume tidak valid',
+  }),
+  coverLetter: Joi.string().allow('').optional(),
+});
+
+// Skema untuk Payload Bookmark (Bookmarks)
+export const bookmarkPayloadSchema = Joi.object({
+  jobId: Joi.string().required().messages({
+    'string.empty': 'ID pekerjaan tidak boleh kosong',
+  }),
+});
