@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import UsersService from '../services/UsersService.js';
 import AuthenticationsService from '../services/AuthenticationsService.js';
@@ -11,19 +12,19 @@ import {
 
 const router = Router();
 
-// POST /authentications - Login & Generasi Token
+// POST /authentications - Login pengguna
 router.post('/', validationHandler(postAuthenticationPayloadSchema), async (req, res, next) => {
   try {
-    const { username, password } = req.body;
-    
-    // Verifikasi kredensial username & password
-    const { id, role } = await UsersService.verifyUserCredential(username, password);
+    const { email, password } = req.body;
 
-    // Buat Access Token dan Refresh Token
+    const { id, role } = await UsersService.verifyUserCredential(
+      email,
+      password
+    );
+
     const accessToken = TokenManager.generateAccessToken({ id, role });
     const refreshToken = TokenManager.generateRefreshToken({ id, role });
 
-    // Simpan Refresh Token ke database
     await AuthenticationsService.addRefreshToken(refreshToken);
 
     return res.status(201).json({
@@ -39,18 +40,15 @@ router.post('/', validationHandler(postAuthenticationPayloadSchema), async (req,
   }
 });
 
-// PUT /authentications - Memperbarui Access Token Menggunakan Refresh Token
+// PUT /authentications - Memperbarui access token
 router.put('/', validationHandler(putAuthenticationPayloadSchema), async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
 
-    // Memastikan refresh token ada di database
     await AuthenticationsService.verifyRefreshToken(refreshToken);
 
-    // Memverifikasi signature JWT dan mengekstrak payload
     const { id, role } = TokenManager.verifyRefreshToken(refreshToken);
 
-    // Generasi Access Token baru
     const accessToken = TokenManager.generateAccessToken({ id, role });
 
     return res.status(200).json({
@@ -65,15 +63,12 @@ router.put('/', validationHandler(putAuthenticationPayloadSchema), async (req, r
   }
 });
 
-// DELETE /authentications - Logout / Menghapus Refresh Token
+// DELETE /authentications - Logout pengguna
 router.delete('/', validationHandler(deleteAuthenticationPayloadSchema), async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
 
-    // Memastikan refresh token terdaftar di database
     await AuthenticationsService.verifyRefreshToken(refreshToken);
-
-    // Hapus refresh token dari database
     await AuthenticationsService.deleteRefreshToken(refreshToken);
 
     return res.status(200).json({
