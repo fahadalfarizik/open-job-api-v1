@@ -5,29 +5,40 @@ import authHandler from '../middlewares/authHandler.js';
 import { companyPayloadSchema } from '../validator/schemas.js';
 
 const router = Router();
+const companiesService = new CompaniesService();
 
-// POST /companies - Tambah Perusahaan Baru (Membutuhkan Auth Token)
-router.post('/', authHandler, validationHandler(companyPayloadSchema), async (req, res, next) => {
-  try {
-    const { name, location, email, description } = req.body;
-    const companyId = await CompaniesService.addCompany({ name, location, email, description });
+// POST /companies - Tambah Perusahaan Baru
+router.post(
+  '/',
+  authHandler,
+  validationHandler(companyPayloadSchema),
+  async (req, res, next) => {
+    try {
+      const { name, location, description } = req.body;
 
-    return res.status(201).json({
-      status: 'success',
-      message: 'Perusahaan berhasil ditambahkan',
-      data: {
-        companyId,
-      },
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      const companyId = await companiesService.addCompany({
+        name,
+        location,
+        description,
+      });
 
-// GET /companies - Ambil Semua Daftar Perusahaan (Publik)
+      return res.status(201).json({
+        status: 'success',
+        message: 'Perusahaan berhasil ditambahkan',
+        data: {
+          id: companyId,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+// GET /companies - Ambil Semua Daftar Perusahaan
 router.get('/', async (req, res, next) => {
   try {
-    const companies = await CompaniesService.getCompanies();
+    const companies = await companiesService.getCompanies();
 
     return res.status(200).json({
       status: 'success',
@@ -40,43 +51,48 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// GET /companies/:id - Ambil Detail Perusahaan berdasarkan ID (Publik)
+// GET /companies/:id - Ambil Detail Perusahaan
 router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
-    const company = await CompaniesService.getCompanyById(id);
+    const company = await companiesService.getCompanyById(id);
 
     return res.status(200).json({
       status: 'success',
-      data: {
-        company,
-      },
+      data: company,
     });
   } catch (error) {
     return next(error);
   }
 });
 
-// PUT /companies/:id - Perbarui Perusahaan (Membutuhkan Auth Token)
-router.put('/:id', authHandler, validationHandler(companyPayloadSchema), async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    await CompaniesService.editCompanyById(id, req.body);
+// PUT /companies/:id - Perbarui Perusahaan
+router.put(
+  '/:id',
+  authHandler,
+  validationHandler(companyPayloadSchema),
+  async (req, res, next) => {
+    try {
+      const { id } = req.params;
 
-    return res.status(200).json({
-      status: 'success',
-      message: 'Perusahaan berhasil diperbarui',
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      await companiesService.editCompanyById(id, req.body);
 
-// DELETE /companies/:id - Hapus Perusahaan (Membutuhkan Auth Token)
+      return res.status(200).json({
+        status: 'success',
+        message: 'Perusahaan berhasil diperbarui',
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+// DELETE /companies/:id - Hapus Perusahaan
 router.delete('/:id', authHandler, async (req, res, next) => {
   try {
     const { id } = req.params;
-    await CompaniesService.deleteCompanyById(id);
+
+    await companiesService.deleteCompanyById(id);
 
     return res.status(200).json({
       status: 'success',

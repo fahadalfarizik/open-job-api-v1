@@ -8,19 +8,29 @@ class CompaniesService {
     this._pool = pool;
   }
 
-  async addCompany({ name, location, email, description }) {
+  async addCompany({ name, location, description }) {
     const id = `company-${nanoid(16)}`;
     const createdAt = new Date().toISOString();
     const updatedAt = createdAt;
 
     const query = {
-      text: 'INSERT INTO companies(id, name, location, email, description, created_at, updated_at) VALUES($1, $2, $3, $4, $5, $6, $7) RETURNING id',
-      values: [id, name, location, email, description, createdAt, updatedAt],
+      text: `INSERT INTO companies
+        (id, name, location, description, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING id`,
+      values: [
+        id,
+        name,
+        location,
+        description ?? null,
+        createdAt,
+        updatedAt,
+      ],
     };
 
     const result = await this._pool.query(query);
 
-    if (!result.rows[0].id) {
+    if (!result.rows.length) {
       throw new InvariantError('Perusahaan gagal ditambahkan');
     }
 
@@ -28,13 +38,25 @@ class CompaniesService {
   }
 
   async getCompanies() {
-    const result = await this._pool.query('SELECT id, name, location, email, description FROM companies');
+    const query = {
+      text: `SELECT id, name, location, description,
+        created_at AS "createdAt",
+        updated_at AS "updatedAt"
+        FROM companies`,
+    };
+
+    const result = await this._pool.query(query);
+
     return result.rows;
   }
 
   async getCompanyById(id) {
     const query = {
-      text: 'SELECT id, name, location, email, description, created_at, updated_at FROM companies WHERE id = $1',
+      text: `SELECT id, name, location, description,
+        created_at AS "createdAt",
+        updated_at AS "updatedAt"
+        FROM companies
+        WHERE id = $1`,
       values: [id],
     };
 
@@ -47,17 +69,30 @@ class CompaniesService {
     return result.rows[0];
   }
 
-  async editCompanyById(id, { name, location, email, description }) {
+  async editCompanyById(id, { name, location, description }) {
     const updatedAt = new Date().toISOString();
+
     const query = {
-      text: 'UPDATE companies SET name = $1, location = $2, email = $3, description = $4, updated_at = $5 WHERE id = $6 RETURNING id',
-      values: [name, location, email, description, updatedAt, id],
+      text: `UPDATE companies
+        SET name = $1,
+            location = $2,
+            description = $3,
+            updated_at = $4
+        WHERE id = $5
+        RETURNING id`,
+      values: [
+        name,
+        location,
+        description ?? null,
+        updatedAt,
+        id,
+      ],
     };
 
     const result = await this._pool.query(query);
 
     if (!result.rows.length) {
-      throw new NotFoundError('Gagal memperbarui perusahaan. Id tidak ditemukan');
+      throw new NotFoundError('Perusahaan tidak ditemukan');
     }
   }
 
@@ -70,9 +105,9 @@ class CompaniesService {
     const result = await this._pool.query(query);
 
     if (!result.rows.length) {
-      throw new NotFoundError('Perusahaan gagal dihapus. Id tidak ditemukan');
+      throw new NotFoundError('Perusahaan tidak ditemukan');
     }
   }
 }
 
-export default new CompaniesService();
+export default CompaniesService;
