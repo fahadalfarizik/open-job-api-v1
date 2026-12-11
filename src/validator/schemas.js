@@ -1,33 +1,37 @@
 import Joi from 'joi';
 
-// Skema untuk pendaftaran/pembuatan user baru
+
 export const userPayloadSchema = Joi.object({
-  username: Joi.string().min(3).max(50).required().messages({
-    'string.empty': 'Username tidak boleh kosong',
-    'string.min': 'Username minimal 3 karakter',
-    'string.max': 'Username maksimal 50 karakter',
+  name: Joi.string().trim().required().messages({
+    'string.empty': 'Nama tidak boleh kosong',
+    'any.required': 'Nama wajib diisi',
   }),
+
+  email: Joi.string().trim().email().max(100).required().messages({
+    'string.empty': 'Email tidak boleh kosong',
+    'string.email': 'Format email tidak valid',
+    'any.required': 'Email wajib diisi',
+  }),
+
   password: Joi.string().min(6).required().messages({
     'string.empty': 'Password tidak boleh kosong',
     'string.min': 'Password minimal 6 karakter',
+    'any.required': 'Password wajib diisi',
   }),
-  fullname: Joi.string().required().messages({
-    'string.empty': 'Nama lengkap tidak boleh kosong',
-  }),
-  role: Joi.string().valid('admin', 'user').default('user'),
 });
 
-// Skema untuk query parameter pencarian user berdasarkan username
-export const userQuerySchema = Joi.object({
-  username: Joi.string().empty('').optional(),
-});
+
 // Skema untuk POST /authentications (Login)
 export const postAuthenticationPayloadSchema = Joi.object({
-  username: Joi.string().required().messages({
-    'string.empty': 'Username wajib diisi',
+  email: Joi.string().trim().email().required().messages({
+    'string.empty': 'Email wajib diisi',
+    'string.email': 'Format email tidak valid',
+    'any.required': 'Email wajib diisi',
   }),
+
   password: Joi.string().required().messages({
     'string.empty': 'Password wajib diisi',
+    'any.required': 'Password wajib diisi',
   }),
 });
 

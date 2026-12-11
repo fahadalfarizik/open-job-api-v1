@@ -1,3 +1,4 @@
+
 import pool from '../config/database.js';
 import InvariantError from '../exceptions/InvariantError.js';
 
@@ -9,14 +10,14 @@ class AuthenticationsService {
   // Menyimpan refresh token baru ke database
   async addRefreshToken(token) {
     const query = {
-      text: 'INSERT INTO authentications VALUES($1)',
+      text: 'INSERT INTO authentications (token) VALUES ($1)',
       values: [token],
     };
 
     await this._pool.query(query);
   }
 
-  // Memeriksa apakah refresh token terdaftar di database
+  // Memeriksa apakah refresh token terdaftar
   async verifyRefreshToken(token) {
     const query = {
       text: 'SELECT token FROM authentications WHERE token = $1',
@@ -30,7 +31,7 @@ class AuthenticationsService {
     }
   }
 
-  // Menghapus refresh token dari database saat user logout
+  // Menghapus refresh token saat logout
   async deleteRefreshToken(token) {
     const query = {
       text: 'DELETE FROM authentications WHERE token = $1',
