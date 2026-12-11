@@ -66,10 +66,14 @@ export const companyPayloadSchema = Joi.object({
 
 // Skema untuk Kategori (Categories)
 export const categoryPayloadSchema = Joi.object({
-  name: Joi.string().required().messages({
+  name: Joi.string().trim().max(100).required().messages({
+    'string.base': 'Nama kategori harus berupa string',
     'string.empty': 'Nama kategori tidak boleh kosong',
+    'string.max': 'Nama kategori maksimal 100 karakter',
+    'any.required': 'Nama kategori wajib diisi',
   }),
 });
+
 // Skema untuk Payload Lowongan Pekerjaan (Jobs)
 export const jobPayloadSchema = Joi.object({
   title: Joi.string().required().messages({

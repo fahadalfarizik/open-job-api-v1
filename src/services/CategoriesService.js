@@ -1,3 +1,4 @@
+
 import { nanoid } from 'nanoid';
 import pool from '../config/database.js';
 import InvariantError from '../exceptions/InvariantError.js';
@@ -10,17 +11,19 @@ class CategoriesService {
 
   async addCategory({ name }) {
     const id = `category-${nanoid(16)}`;
-    const createdAt = new Date().toISOString();
-    const updatedAt = createdAt;
 
     const query = {
-      text: 'INSERT INTO categories(id, name, created_at, updated_at) VALUES($1, $2, $3, $4) RETURNING id',
-      values: [id, name, createdAt, updatedAt],
+      text: `
+        INSERT INTO categories (id, name)
+        VALUES ($1, $2)
+        RETURNING id
+      `,
+      values: [id, name],
     };
 
     const result = await this._pool.query(query);
 
-    if (!result.rows[0].id) {
+    if (!result.rows.length) {
       throw new InvariantError('Kategori gagal ditambahkan');
     }
 
@@ -28,13 +31,16 @@ class CategoriesService {
   }
 
   async getCategories() {
-    const result = await this._pool.query('SELECT id, name FROM categories');
+    const result = await this._pool.query(
+      'SELECT id, name FROM categories'
+    );
+
     return result.rows;
   }
 
   async getCategoryById(id) {
     const query = {
-      text: 'SELECT id, name, created_at, updated_at FROM categories WHERE id = $1',
+      text: 'SELECT id, name FROM categories WHERE id = $1',
       values: [id],
     };
 
@@ -47,6 +53,26 @@ class CategoriesService {
     return result.rows[0];
   }
 
+  async editCategoryById(id, { name }) {
+    const query = {
+      text: `
+        UPDATE categories
+        SET name = $1
+        WHERE id = $2
+        RETURNING id
+      `,
+      values: [name, id],
+    };
+
+    const result = await this._pool.query(query);
+
+    if (!result.rows.length) {
+      throw new NotFoundError(
+        'Kategori gagal diperbarui. Id tidak ditemukan'
+      );
+    }
+  }
+
   async deleteCategoryById(id) {
     const query = {
       text: 'DELETE FROM categories WHERE id = $1 RETURNING id',
@@ -56,7 +82,9 @@ class CategoriesService {
     const result = await this._pool.query(query);
 
     if (!result.rows.length) {
-      throw new NotFoundError('Kategori gagal dihapus. Id tidak ditemukan');
+      throw new NotFoundError(
+        'Kategori gagal dihapus. Id tidak ditemukan'
+      );
     }
   }
 }

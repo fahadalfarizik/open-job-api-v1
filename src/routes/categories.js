@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import CategoriesService from '../services/CategoriesService.js';
 import validationHandler from '../middlewares/validationHandler.js';
@@ -6,25 +7,33 @@ import { categoryPayloadSchema } from '../validator/schemas.js';
 
 const router = Router();
 
-// POST /categories - Tambah Kategori Baru (Membutuhkan Auth Token)
-router.post('/', authHandler, validationHandler(categoryPayloadSchema), async (req, res, next) => {
-  try {
-    const { name } = req.body;
-    const categoryId = await CategoriesService.addCategory({ name });
+// POST /categories
+router.post(
+  '/',
+  authHandler,
+  validationHandler(categoryPayloadSchema),
+  async (req, res, next) => {
+    try {
+      const { name } = req.body;
 
-    return res.status(201).json({
-      status: 'success',
-      message: 'Kategori berhasil ditambahkan',
-      data: {
-        categoryId,
-      },
-    });
-  } catch (error) {
-    return next(error);
+      const categoryId = await CategoriesService.addCategory({
+        name,
+      });
+
+      return res.status(201).json({
+        status: 'success',
+        message: 'Kategori berhasil ditambahkan',
+        data: {
+          id: categoryId,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
   }
-});
+);
 
-// GET /categories - Ambil Daftar Kategori (Publik)
+// GET /categories
 router.get('/', async (req, res, next) => {
   try {
     const categories = await CategoriesService.getCategories();
@@ -40,27 +49,49 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// GET /categories/:id - Detail Kategori berdasarkan ID (Publik)
+// GET /categories/:id
 router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
+
     const category = await CategoriesService.getCategoryById(id);
 
     return res.status(200).json({
       status: 'success',
-      data: {
-        category,
-      },
+      data: category,
     });
   } catch (error) {
     return next(error);
   }
 });
 
-// DELETE /categories/:id - Hapus Kategori (Membutuhkan Auth Token)
+// PUT /categories/:id
+router.put(
+  '/:id',
+  authHandler,
+  validationHandler(categoryPayloadSchema),
+  async (req, res, next) => {
+    try {
+      const { id } = req.params;
+      const { name } = req.body;
+
+      await CategoriesService.editCategoryById(id, { name });
+
+      return res.status(200).json({
+        status: 'success',
+        message: 'Kategori berhasil diperbarui',
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
+
+// DELETE /categories/:id
 router.delete('/:id', authHandler, async (req, res, next) => {
   try {
     const { id } = req.params;
+
     await CategoriesService.deleteCategoryById(id);
 
     return res.status(200).json({
