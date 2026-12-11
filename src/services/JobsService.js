@@ -1,3 +1,4 @@
+
 import { nanoid } from 'nanoid';
 import pool from '../config/database.js';
 import InvariantError from '../exceptions/InvariantError.js';
@@ -8,123 +9,178 @@ class JobsService {
     this._pool = pool;
   }
 
-  // Memastikan company_id valid dan terdaftar
-  async verifyCompanyExists(companyId) {
-    const query = {
-      text: 'SELECT id FROM companies WHERE id = $1',
-      values: [companyId],
-    };
-    const result = await this._pool.query(query);
-    if (!result.rows.length) {
-      throw new NotFoundError('Perusahaan tidak ditemukan');
+  async verifyRelations(companyId, categoryId) {
+    const company = await this._pool.query(
+      'SELECT id FROM companies WHERE id = $1',
+      [companyId],
+    );
+
+    if (!company.rows.length) {
+      throw new InvariantError('Perusahaan tidak ditemukan');
+    }
+
+    const category = await this._pool.query(
+      'SELECT id FROM categories WHERE id = $1',
+      [categoryId],
+    );
+
+    if (!category.rows.length) {
+      throw new InvariantError('Kategori tidak ditemukan');
     }
   }
 
-  // Memastikan category_id valid dan terdaftar
-  async verifyCategoryExists(categoryId) {
-    const query = {
-      text: 'SELECT id FROM categories WHERE id = $1',
-      values: [categoryId],
-    };
-    const result = await this._pool.query(query);
-    if (!result.rows.length) {
-      throw new NotFoundError('Kategori tidak ditemukan');
-    }
-  }
-
-  // Menambahkan pekerjaan baru
-  async addJob({ title, companyId, categoryId, location, description = '', salaryMin = null, salaryMax = null }) {
-    await this.verifyCompanyExists(companyId);
-    await this.verifyCategoryExists(categoryId);
+  async addJob({
+    company_id,
+    category_id,
+    title,
+    description,
+    job_type,
+    experience_level,
+    location_type,
+    location_city,
+    salary_min,
+    salary_max,
+    is_salary_visible = false,
+    status = 'open',
+  }) {
+    await this.verifyRelations(company_id, category_id);
 
     const id = `job-${nanoid(16)}`;
     const createdAt = new Date().toISOString();
     const updatedAt = createdAt;
 
     const query = {
-      text: `INSERT INTO jobs(id, title, company_id, category_id, location, description, salary_min, salary_max, created_at, updated_at)
-             VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
-      values: [id, title, companyId, categoryId, location, description, salaryMin, salaryMax, createdAt, updatedAt],
+      text: `
+        INSERT INTO jobs (
+          id,
+          company_id,
+          category_id,
+          title,
+          description,
+          job_type,
+          experience_level,
+          location_type,
+          location_city,
+          salary_min,
+          salary_max,
+          is_salary_visible,
+          status,
+          created_at,
+          updated_at
+        )
+        VALUES (
+          $1, $2, $3, $4, $5,
+          $6, $7, $8, $9, $10,
+          $11, $12, $13, $14, $15
+        )
+        RETURNING id
+      `,
+      values: [
+        id,
+        company_id,
+        category_id,
+        title,
+        description,
+        job_type,
+        experience_level,
+        location_type,
+        location_city,
+        salary_min ?? null,
+        salary_max ?? null,
+        is_salary_visible,
+        status,
+        createdAt,
+        updatedAt,
+      ],
     };
 
     const result = await this._pool.query(query);
 
-    if (!result.rows[0].id) {
-      throw new InvariantError('Pekerjaan gagal ditambahkan');
+    if (!result.rows.length) {
+      throw new InvariantError(
+        'Pekerjaan gagal ditambahkan',
+      );
     }
 
     return result.rows[0].id;
   }
 
-  // Mengambil daftar pekerjaan dengan filter kueri dinamis
-  async getJobs({ title = '', companyId = '', categoryId = '', location = '' } = {}) {
-    let baseQuery = `
-      SELECT 
-        j.id, 
-        j.title, 
-        j.location, 
-        j.salary_min AS "salaryMin", 
-        j.salary_max AS "salaryMax",
-        c.name AS "companyName", 
-        cat.name AS "categoryName"
-      FROM jobs j
-      LEFT JOIN companies c ON c.id = j.company_id
-      LEFT JOIN categories cat ON cat.id = j.category_id
-      WHERE 1=1
+  async getJobs({
+    title,
+    companyName,
+    companyId,
+    categoryId,
+  } = {}) {
+    let text = `
+      SELECT
+        jobs.*,
+        companies.name AS company_name,
+        categories.name AS category_name
+      FROM jobs
+      JOIN companies
+        ON jobs.company_id = companies.id
+      JOIN categories
+        ON jobs.category_id = categories.id
     `;
+
+    const conditions = [];
     const values = [];
 
     if (title) {
       values.push(`%${title}%`);
-      baseQuery += ` AND j.title ILIKE $${values.length}`;
+      conditions.push(
+        `jobs.title ILIKE $${values.length}`,
+      );
+    }
+
+    if (companyName) {
+      values.push(`%${companyName}%`);
+      conditions.push(
+        `companies.name ILIKE $${values.length}`,
+      );
     }
 
     if (companyId) {
       values.push(companyId);
-      baseQuery += ` AND j.company_id = $${values.length}`;
+      conditions.push(
+        `jobs.company_id = $${values.length}`,
+      );
     }
 
     if (categoryId) {
       values.push(categoryId);
-      baseQuery += ` AND j.category_id = $${values.length}`;
+      conditions.push(
+        `jobs.category_id = $${values.length}`,
+      );
     }
 
-    if (location) {
-      values.push(`%${location}%`);
-      baseQuery += ` AND j.location ILIKE $${values.length}`;
+    if (conditions.length) {
+      text += ` WHERE ${conditions.join(' AND ')}`;
     }
 
-    baseQuery += ' ORDER BY j.created_at DESC';
+    text += ' ORDER BY jobs.created_at DESC, jobs.id ASC';
 
     const result = await this._pool.query({
-      text: baseQuery,
+      text,
       values,
     });
 
     return result.rows;
   }
 
-  // Mengambil detail pekerjaan lengkap berdasarkan ID
   async getJobById(id) {
     const query = {
       text: `
-        SELECT 
-          j.id, 
-          j.title, 
-          j.location, 
-          j.description,
-          j.salary_min AS "salaryMin", 
-          j.salary_max AS "salaryMax",
-          j.company_id AS "companyId",
-          c.name AS "companyName",
-          j.category_id AS "categoryId",
-          cat.name AS "categoryName",
-          j.created_at AS "createdAt", 
-          j.updated_at AS "updatedAt"
-        FROM jobs j
-        LEFT JOIN companies c ON c.id = j.company_id
-        LEFT JOIN categories cat ON cat.id = j.category_id
-        WHERE j.id = $1
+        SELECT
+          jobs.*,
+          companies.name AS company_name,
+          categories.name AS category_name
+        FROM jobs
+        JOIN companies
+          ON jobs.company_id = companies.id
+        JOIN categories
+          ON jobs.category_id = categories.id
+        WHERE jobs.id = $1
       `,
       values: [id],
     };
@@ -132,43 +188,107 @@ class JobsService {
     const result = await this._pool.query(query);
 
     if (!result.rows.length) {
-      throw new NotFoundError('Pekerjaan tidak ditemukan');
+      throw new NotFoundError(
+        'Pekerjaan tidak ditemukan',
+      );
     }
 
     return result.rows[0];
   }
 
-  // Memperbarui data pekerjaan
-  async editJobById(id, { title, companyId, categoryId, location, description = '', salaryMin = null, salaryMax = null }) {
-    await this.verifyCompanyExists(companyId);
-    await this.verifyCategoryExists(categoryId);
+  async getJobsByCompanyId(companyId) {
+  return this.getJobs({ companyId });
+  }
+
+  async getJobsByCategoryId(categoryId) {
+  return this.getJobs({ categoryId });
+  }
+  async editJobById(id, {
+    company_id,
+    category_id,
+    title,
+    description,
+    job_type,
+    experience_level,
+    location_type,
+    location_city,
+    salary_min,
+    salary_max,
+    is_salary_visible = false,
+    status = 'open',
+  }) {
+    await this.getJobById(id);
+
+    await this.verifyRelations(
+      company_id,
+      category_id,
+    );
 
     const updatedAt = new Date().toISOString();
+
     const query = {
-      text: `UPDATE jobs 
-             SET title = $1, company_id = $2, category_id = $3, location = $4, description = $5, salary_min = $6, salary_max = $7, updated_at = $8 
-             WHERE id = $9 RETURNING id`,
-      values: [title, companyId, categoryId, location, description, salaryMin, salaryMax, updatedAt, id],
+      text: `
+        UPDATE jobs
+        SET
+          company_id = $1,
+          category_id = $2,
+          title = $3,
+          description = $4,
+          job_type = $5,
+          experience_level = $6,
+          location_type = $7,
+          location_city = $8,
+          salary_min = $9,
+          salary_max = $10,
+          is_salary_visible = $11,
+          status = $12,
+          updated_at = $13
+        WHERE id = $14
+        RETURNING id
+      `,
+      values: [
+        company_id,
+        category_id,
+        title,
+        description,
+        job_type,
+        experience_level,
+        location_type,
+        location_city,
+        salary_min ?? null,
+        salary_max ?? null,
+        is_salary_visible,
+        status,
+        updatedAt,
+        id,
+      ],
     };
 
     const result = await this._pool.query(query);
 
     if (!result.rows.length) {
-      throw new NotFoundError('Gagal memperbarui pekerjaan. Id tidak ditemukan');
+      throw new NotFoundError(
+        'Pekerjaan gagal diperbarui. Id tidak ditemukan',
+      );
     }
   }
 
-  // Menghapus data pekerjaan
   async deleteJobById(id) {
     const query = {
-      text: 'DELETE FROM jobs WHERE id = $1 RETURNING id',
+      text: `
+        DELETE FROM jobs
+        WHERE id = $1
+        RETURNING id
+      `,
       values: [id],
     };
 
     const result = await this._pool.query(query);
 
     if (!result.rows.length) {
-      throw new NotFoundError('Pekerjaan gagal dihapus. Id tidak ditemukan');
+      throw new NotFoundError(
+        'Pekerjaan gagal dihapus. Id tidak ditemukan',
+      );
     }
   }
 }
