@@ -1,33 +1,58 @@
+
 import { Router } from 'express';
 import JobsService from '../services/JobsService.js';
 import validationHandler from '../middlewares/validationHandler.js';
 import authHandler from '../middlewares/authHandler.js';
-import { jobPayloadSchema } from '../validator/schemas.js';
+import InvariantError from '../exceptions/InvariantError.js';
+
+import {
+  jobPayloadSchema,
+  jobQuerySchema,
+} from '../validator/schemas.js';
 
 const router = Router();
 
-// POST /jobs - Membuat Lowongan Pekerjaan Baru (Membutuhkan Auth Token)
-router.post('/', authHandler, validationHandler(jobPayloadSchema), async (req, res, next) => {
-  try {
-    const jobId = await JobsService.addJob(req.body);
+// POST /jobs
+router.post(
+  '/',
+  authHandler,
+  validationHandler(jobPayloadSchema),
+  async (req, res, next) => {
+    try {
+      const jobId = await JobsService.addJob(req.body);
 
-    return res.status(201).json({
-      status: 'success',
-      message: 'Pekerjaan berhasil ditambahkan',
-      data: {
-        jobId,
-      },
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return res.status(201).json({
+        status: 'success',
+        message: 'Pekerjaan berhasil ditambahkan',
+        data: {
+          id: jobId,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
-// GET /jobs - Mendapatkan Daftar Pekerjaan (Publik, Mendukung Filter Query Params)
+// GET /jobs
 router.get('/', async (req, res, next) => {
   try {
-    const { title, companyId, categoryId, location } = req.query;
-    const jobs = await JobsService.getJobs({ title, companyId, categoryId, location });
+    const { error, value } = jobQuerySchema.validate(
+      req.query,
+      {
+        abortEarly: false,
+        allowUnknown: false,
+      },
+    );
+
+    if (error) {
+      throw new InvariantError(error.message);
+    }
+
+    const jobs = await JobsService.getJobs({
+      title: value.title,
+      companyName: value['company-name'],
+    });
 
     return res.status(200).json({
       status: 'success',
@@ -40,16 +65,19 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// GET /jobs/:id - Mendapatkan Detail Pekerjaan berdasarkan ID (Publik)
-router.get('/:id', async (req, res, next) => {
+// GET /jobs/company/:companyId
+router.get('/company/:companyId', async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const job = await JobsService.getJobById(id);
+    const { companyId } = req.params;
+
+    const jobs = await JobsService.getJobsByCompanyId(
+      companyId,
+    );
 
     return res.status(200).json({
       status: 'success',
       data: {
-        job,
+        jobs,
       },
     });
   } catch (error) {
@@ -57,25 +85,68 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// PUT /jobs/:id - Memperbarui Data Pekerjaan (Membutuhkan Auth Token)
-router.put('/:id', authHandler, validationHandler(jobPayloadSchema), async (req, res, next) => {
+// GET /jobs/category/:categoryId
+router.get('/category/:categoryId', async (req, res, next) => {
   try {
-    const { id } = req.params;
-    await JobsService.editJobById(id, req.body);
+    const { categoryId } = req.params;
+
+    const jobs = await JobsService.getJobsByCategoryId(
+      categoryId,
+    );
 
     return res.status(200).json({
       status: 'success',
-      message: 'Pekerjaan berhasil diperbarui',
+      data: {
+        jobs,
+      },
     });
   } catch (error) {
     return next(error);
   }
 });
 
-// DELETE /jobs/:id - Menghapus Pekerjaan (Membutuhkan Auth Token)
+// GET /jobs/:id
+router.get('/:id', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const job = await JobsService.getJobById(id);
+
+    return res.status(200).json({
+      status: 'success',
+      data: job,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// PUT /jobs/:id
+router.put(
+  '/:id',
+  authHandler,
+  validationHandler(jobPayloadSchema),
+  async (req, res, next) => {
+    try {
+      const { id } = req.params;
+
+      await JobsService.editJobById(id, req.body);
+
+      return res.status(200).json({
+        status: 'success',
+        message: 'Pekerjaan berhasil diperbarui',
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+// DELETE /jobs/:id
 router.delete('/:id', authHandler, async (req, res, next) => {
   try {
     const { id } = req.params;
+
     await JobsService.deleteJobById(id);
 
     return res.status(200).json({

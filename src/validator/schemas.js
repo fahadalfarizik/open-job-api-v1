@@ -76,29 +76,62 @@ export const categoryPayloadSchema = Joi.object({
 
 // Skema untuk Payload Lowongan Pekerjaan (Jobs)
 export const jobPayloadSchema = Joi.object({
-  title: Joi.string().required().messages({
-    'string.empty': 'Judul pekerjaan tidak boleh kosong',
-  }),
-  companyId: Joi.string().required().messages({
-    'string.empty': 'ID perusahaan tidak boleh kosong',
-  }),
-  categoryId: Joi.string().required().messages({
-    'string.empty': 'ID kategori tidak boleh kosong',
-  }),
-  location: Joi.string().required().messages({
-    'string.empty': 'Lokasi tidak boleh kosong',
-  }),
-  description: Joi.string().allow('').optional(),
-  salaryMin: Joi.number().min(0).optional(),
-  salaryMax: Joi.number().min(0).optional(),
+  company_id: Joi.string().trim().required(),
+
+  category_id: Joi.string().trim().required(),
+
+  title: Joi.string().trim().required(),
+
+  description: Joi.string().trim().required(),
+
+  job_type: Joi.string().trim().required(),
+
+  experience_level: Joi.string().trim().required(),
+
+  location_type: Joi.string().trim().required(),
+
+  location_city: Joi.string().trim().required(),
+
+  salary_min: Joi.number()
+    .integer()
+    .min(0)
+    .max(2147483647)
+    .allow(null)
+    .optional(),
+
+  salary_max: Joi.number()
+    .integer()
+    .min(0)
+    .max(2147483647)
+    .allow(null)
+    .optional(),
+
+  is_salary_visible: Joi.boolean().default(false),
+
+  status: Joi.string()
+    .valid('open', 'close')
+    .default('open'),
+}).custom((value, helpers) => {
+  const { salary_min, salary_max } = value;
+
+  if (
+    salary_min != null &&
+    salary_max != null &&
+    salary_max < salary_min
+  ) {
+    return helpers.message({
+      custom: 'salary_max tidak boleh lebih kecil dari salary_min',
+    });
+  }
+
+  return value;
 });
 
 // Skema untuk Query Parameter Filter Pencarian Pekerjaan
 export const jobQuerySchema = Joi.object({
-  title: Joi.string().empty('').optional(),
-  companyId: Joi.string().empty('').optional(),
-  categoryId: Joi.string().empty('').optional(),
-  location: Joi.string().empty('').optional(),
+  title: Joi.string().trim().allow('').optional(),
+
+  'company-name': Joi.string().trim().allow('').optional(),
 });
 // Skema untuk Payload Lamaran (Applications)
 export const applicationPayloadSchema = Joi.object({
