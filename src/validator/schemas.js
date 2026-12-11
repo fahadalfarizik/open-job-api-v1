@@ -50,15 +50,16 @@ export const deleteAuthenticationPayloadSchema = Joi.object({
 });
 // Skema untuk Perusahaan (Companies)
 export const companyPayloadSchema = Joi.object({
-  name: Joi.string().required().messages({
+  name: Joi.string().trim().max(100).required().messages({
     'string.empty': 'Nama perusahaan tidak boleh kosong',
+    'string.base': 'Nama perusahaan harus berupa string',
+    'string.max': 'Nama perusahaan maksimal 100 karakter',
+    'any.required': 'Nama perusahaan wajib diisi',
   }),
-  location: Joi.string().required().messages({
+  location: Joi.string().trim().required().messages({
     'string.empty': 'Lokasi perusahaan tidak boleh kosong',
-  }),
-  email: Joi.string().email().required().messages({
-    'string.empty': 'Email perusahaan tidak boleh kosong',
-    'string.email': 'Format email tidak valid',
+    'string.base': 'Lokasi perusahaan harus berupa string',
+    'any.required': 'Lokasi perusahaan wajib diisi',
   }),
   description: Joi.string().allow('').optional(),
 });
