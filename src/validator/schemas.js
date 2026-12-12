@@ -90,7 +90,7 @@ export const jobPayloadSchema = Joi.object({
 
   location_type: Joi.string().trim().required(),
 
-  location_city: Joi.string().trim().required(),
+  location_city: Joi.string().trim().allow(null, '').optional(),
 
   salary_min: Joi.number()
     .integer()
@@ -135,14 +135,34 @@ export const jobQuerySchema = Joi.object({
 });
 // Skema untuk Payload Lamaran (Applications)
 export const applicationPayloadSchema = Joi.object({
-  jobId: Joi.string().required().messages({
+  user_id: Joi.string().trim().max(50).required().messages({
+    'string.empty': 'ID pengguna tidak boleh kosong',
+    'any.required': 'ID pengguna wajib diisi',
+  }),
+
+  job_id: Joi.string().trim().max(50).required().messages({
     'string.empty': 'ID pekerjaan tidak boleh kosong',
+    'any.required': 'ID pekerjaan wajib diisi',
   }),
-  resumeUrl: Joi.string().uri().required().messages({
-    'string.empty': 'URL resume tidak boleh kosong',
-    'string.uri': 'Format URL resume tidak valid',
-  }),
-  coverLetter: Joi.string().allow('').optional(),
+
+  status: Joi.string()
+    .valid('pending')
+    .default('pending')
+    .messages({
+      'any.only': 'Status awal lamaran harus pending',
+    }),
+});
+
+// Skema untuk memperbarui status lamaran
+export const applicationStatusSchema = Joi.object({
+  status: Joi.string()
+    .valid('pending', 'accepted', 'rejected')
+    .required()
+    .messages({
+      'any.only': 'Status lamaran tidak valid',
+      'string.empty': 'Status lamaran tidak boleh kosong',
+      'any.required': 'Status lamaran wajib diisi',
+    }),
 });
 
 // Skema untuk Payload Bookmark (Bookmarks)
