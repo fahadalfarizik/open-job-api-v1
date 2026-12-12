@@ -3,7 +3,7 @@ import InvariantError from '../exceptions/InvariantError.js';
 import AuthenticationError from '../exceptions/AuthenticationError.js';
 
 const TokenManager = {
-  generateAccessToken: (payload) => jwt.sign(payload, process.env.ACCESS_TOKEN_KEY, { expiresIn: '1h' }),
+  generateAccessToken: (payload) => jwt.sign(payload, process.env.ACCESS_TOKEN_KEY, { expiresIn: '3h' }),
   generateRefreshToken: (payload) => jwt.sign(payload, process.env.REFRESH_TOKEN_KEY),
   verifyAccessToken: (accessToken) => {
     try {
