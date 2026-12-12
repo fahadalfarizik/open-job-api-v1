@@ -4,6 +4,7 @@ import UsersService from '../services/UsersService.js';
 import AuthenticationsService from '../services/AuthenticationsService.js';
 import TokenManager from '../tokenize/TokenManager.js';
 import validationHandler from '../middlewares/validationHandler.js';
+import authHandler from '../middlewares/authHandler.js';
 import {
   postAuthenticationPayloadSchema,
   putAuthenticationPayloadSchema,
@@ -64,20 +65,28 @@ router.put('/', validationHandler(putAuthenticationPayloadSchema), async (req, r
 });
 
 // DELETE /authentications - Logout pengguna
-router.delete('/', validationHandler(deleteAuthenticationPayloadSchema), async (req, res, next) => {
-  try {
-    const { refreshToken } = req.body;
+router.delete(
+  '/',
+  authHandler,
+  validationHandler(deleteAuthenticationPayloadSchema),
+  async (req, res, next) => {
+    try {
+      const { refreshToken } = req.body;
 
-    await AuthenticationsService.verifyRefreshToken(refreshToken);
-    await AuthenticationsService.deleteRefreshToken(refreshToken);
+      await AuthenticationsService.verifyRefreshToken(refreshToken);
 
-    return res.status(200).json({
-      status: 'success',
-      message: 'Refresh token berhasil dihapus',
-    });
-  } catch (error) {
-    return next(error);
+      TokenManager.verifyRefreshToken(refreshToken);
+
+      await AuthenticationsService.deleteRefreshToken(refreshToken);
+
+      return res.status(200).json({
+        status: 'success',
+        message: 'Refresh token berhasil dihapus',
+      });
+    } catch (error) {
+      return next(error);
+    }
   }
-});
+);
 
 export default router;
