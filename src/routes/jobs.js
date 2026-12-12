@@ -4,6 +4,7 @@ import JobsService from '../services/JobsService.js';
 import validationHandler from '../middlewares/validationHandler.js';
 import authHandler from '../middlewares/authHandler.js';
 import InvariantError from '../exceptions/InvariantError.js';
+import BookmarksService from '../services/BookmarksService.js';
 
 import {
   jobPayloadSchema,
@@ -152,6 +153,65 @@ router.delete('/:id', authHandler, async (req, res, next) => {
     return res.status(200).json({
       status: 'success',
       message: 'Pekerjaan berhasil dihapus',
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+// POST /jobs/:jobId/bookmark
+router.post('/:jobId/bookmark', authHandler, async (req, res, next) => {
+  try {
+    const { id: userId } = req.user;
+    const { jobId } = req.params;
+
+    const bookmarkId =
+      await BookmarksService.addBookmark(userId, jobId);
+
+    return res.status(201).json({
+      status: 'success',
+      message: 'Bookmark berhasil ditambahkan',
+      data: {
+        id: bookmarkId,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// GET /jobs/:jobId/bookmark/:bookmarkId
+router.get('/:jobId/bookmark/:bookmarkId', authHandler, async (req, res, next) => {
+  try {
+    const { id: userId } = req.user;
+    const { jobId, bookmarkId } = req.params;
+
+    const bookmark =
+      await BookmarksService.getBookmarkById(
+        bookmarkId,
+        userId,
+        jobId
+      );
+
+    return res.status(200).json({
+      status: 'success',
+      data: bookmark,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// DELETE /jobs/:jobId/bookmark
+router.delete('/:jobId/bookmark', authHandler, async (req, res, next) => {
+  try {
+    const { id: userId } = req.user;
+    const { jobId } = req.params;
+
+    await BookmarksService.deleteBookmark(userId, jobId);
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Bookmark berhasil dihapus',
     });
   } catch (error) {
     return next(error);
