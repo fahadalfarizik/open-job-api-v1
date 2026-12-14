@@ -1,10 +1,15 @@
+
 import ClientError from '../exceptions/ClientError.js';
 
 const errorHandler = (err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+
   // Penanganan error dari Client side (4xx)
   if (err instanceof ClientError) {
     return res.status(err.statusCode).json({
-      status: 'failed', // Sesuai ekspektasi Postman Collection [271]
+      status: 'failed',
       message: err.message,
     });
   }
@@ -19,6 +24,7 @@ const errorHandler = (err, req, res, next) => {
 
   // Server error (500)
   console.error(err);
+
   return res.status(500).json({
     status: 'error',
     message: 'Terjadi kesalahan pada server kami',

@@ -10,6 +10,7 @@ import categoriesRoutes from './routes/categories.js';
 import jobsRoutes from './routes/jobs.js';
 import applicationsRoutes from './routes/applications.js';
 import bookmarksRoutes from './routes/bookmarks.js';
+import documentsRoutes from './routes/documents.js';
 
 const app = express();
 app.use(express.json());
@@ -23,6 +24,7 @@ app.use('/categories', categoriesRoutes);
 app.use('/jobs', jobsRoutes);
 app.use('/applications', applicationsRoutes);
 app.use('/bookmarks', bookmarksRoutes);
+app.use('/documents', documentsRoutes);
 
 // Global Error Handler Middleware
 app.use(errorHandler);

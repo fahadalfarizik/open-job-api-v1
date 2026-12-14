@@ -5,3 +5,6 @@ node_modules/
 *.log
 *.zip
 coverage/
+
+# Uploaded user documents
+uploads/
