@@ -1,0 +1,125 @@
+
+Project OpenJob_API_V2 {
+  database_type: 'PostgreSQL'
+  Note: 'OpenJob RESTful API V2 - Dicoding Final Submission'
+}
+
+Table users {
+  id varchar(50) [pk, not null]
+  email varchar(100) [not null, unique]
+  password text [not null, note: 'Bcrypt password hash']
+  fullname text [not null]
+  role varchar(20) [not null]
+  created_at text [not null]
+  updated_at text [not null]
+}
+
+Table authentications {
+  token text [not null]
+
+  Note: 'Refresh token storage. Independent table without physical PK or FK.'
+}
+
+Table companies {
+  id varchar(50) [pk, not null]
+  name varchar(100) [not null]
+  logo text
+  created_at text [not null]
+  updated_at text [not null]
+  location text [not null]
+  description text
+}
+
+Table categories {
+  id varchar(50) [pk, not null]
+  name varchar(100) [not null]
+  created_at text [not null, default: `(CURRENT_TIMESTAMP)::text`]
+  updated_at text [not null, default: `(CURRENT_TIMESTAMP)::text`]
+}
+
+Table jobs {
+  id varchar(50) [pk, not null]
+  title text [not null]
+  description text [not null]
+  company_id varchar(50) [not null]
+  category_id varchar(50) [not null]
+  created_at text [not null]
+  updated_at text [not null]
+  job_type text [not null]
+  experience_level text [not null]
+  location_type text [not null]
+  location_city text
+  salary_min integer
+  salary_max integer
+  is_salary_visible boolean [not null, default: false]
+  status text [not null, default: 'open']
+  owner_id varchar(50) [note: 'Job creator and email notification recipient']
+
+  indexes {
+    owner_id [name: 'jobs_owner_id_index']
+  }
+}
+
+Table applications {
+  id varchar(50) [pk, not null]
+  job_id varchar(50) [not null]
+  user_id varchar(50) [not null]
+  status varchar(20) [not null]
+  created_at text [not null]
+  updated_at text [not null]
+
+  indexes {
+    (job_id, user_id) [unique, name: 'unique_job_id_and_user_id']
+  }
+}
+
+Table bookmarks {
+  id varchar(50) [pk, not null]
+  job_id varchar(50) [not null]
+  user_id varchar(50) [not null]
+  created_at text [not null]
+
+  indexes {
+    (job_id, user_id) [unique, name: 'unique_bookmark_job_id_and_user_id']
+  }
+}
+
+Table documents {
+  id varchar(50) [pk, not null]
+  user_id varchar(50) [not null]
+  filename text [not null, unique]
+  original_name text [not null]
+  mime_type varchar(100) [not null, note: 'CHECK: application/pdf only']
+  size integer [not null, note: 'CHECK: size > 0 AND size <= 5242880']
+  created_at timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    user_id [name: 'documents_user_id_index']
+  }
+
+  Note: 'PDF document metadata. Maximum file size is 5 MiB.'
+}
+
+Ref jobs_company_id_fkey:
+  jobs.company_id > companies.id [delete: cascade]
+
+Ref jobs_category_id_fkey:
+  jobs.category_id > categories.id [delete: cascade]
+
+Ref jobs_owner_id_fkey:
+  jobs.owner_id > users.id [delete: set null]
+
+Ref applications_job_id_fkey:
+  applications.job_id > jobs.id [delete: cascade]
+
+Ref applications_user_id_fkey:
+  applications.user_id > users.id [delete: cascade]
+
+Ref bookmarks_job_id_fkey:
+  bookmarks.job_id > jobs.id [delete: cascade]
+
+Ref bookmarks_user_id_fkey:
+  bookmarks.user_id > users.id [delete: cascade]
+
+Ref documents_user_id_fkey:
+  documents.user_id > users.id [delete: cascade]
