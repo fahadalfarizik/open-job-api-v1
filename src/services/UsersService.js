@@ -109,7 +109,49 @@ class UsersService {
 
     return result.rows[0];
   }
+    // Memperbarui data pengguna berdasarkan ID
+  async updateUserById(userId, { name, email }) {
+    const updatedAt = new Date().toISOString();
 
+    const query = {
+      text: `
+        UPDATE users
+        SET
+          fullname = COALESCE($1, fullname),
+          email = COALESCE($2, email),
+          updated_at = $3
+        WHERE id = $4
+        RETURNING id
+      `,
+      values: [
+        name ?? null,
+        email ?? null,
+        updatedAt,
+        userId,
+      ],
+    };
+
+    try {
+      const result = await this._pool.query(query);
+
+      if (!result.rows.length) {
+        throw new NotFoundError('User tidak ditemukan');
+      }
+
+      return result.rows[0].id;
+    } catch (error) {
+      if (
+        error.code === '23505' &&
+        error.constraint === 'users_email_key'
+      ) {
+        throw new InvariantError(
+          'Gagal memperbarui user. Email sudah digunakan.'
+        );
+      }
+
+      throw error;
+    }
+  }
   // Memverifikasi kredensial pengguna saat login
   async verifyUserCredential(email, password) {
     const query = {

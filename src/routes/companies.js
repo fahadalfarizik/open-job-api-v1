@@ -1,13 +1,24 @@
+
 import { Router } from 'express';
 import CompaniesService from '../services/CompaniesService.js';
+import CacheService from '../services/CacheService.js';
 import validationHandler from '../middlewares/validationHandler.js';
 import authHandler from '../middlewares/authHandler.js';
 import { companyPayloadSchema } from '../validator/schemas.js';
 
+import {
+  invalidateJobRelatedCache,
+} from '../utils/cacheInvalidation.js';
+
+import {
+  getCachedData,
+  setCacheHeader,
+} from '../utils/cacheHelper.js';
+
 const router = Router();
 const companiesService = new CompaniesService();
 
-// POST /companies - Tambah Perusahaan Baru
+// POST /companies
 router.post(
   '/',
   authHandler,
@@ -22,6 +33,8 @@ router.post(
         description,
       });
 
+      await CacheService.delete(`companies:${companyId}`);
+
       return res.status(201).json({
         status: 'success',
         message: 'Perusahaan berhasil ditambahkan',
@@ -35,7 +48,7 @@ router.post(
   },
 );
 
-// GET /companies - Ambil Semua Daftar Perusahaan
+// GET /companies
 router.get('/', async (req, res, next) => {
   try {
     const companies = await companiesService.getCompanies();
@@ -51,11 +64,17 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// GET /companies/:id - Ambil Detail Perusahaan
+// GET /companies/:id
 router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
-    const company = await companiesService.getCompanyById(id);
+
+    const { data: company, source } = await getCachedData(
+      `companies:${id}`,
+      () => companiesService.getCompanyById(id),
+    );
+
+    setCacheHeader(res, source);
 
     return res.status(200).json({
       status: 'success',
@@ -66,7 +85,7 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// PUT /companies/:id - Perbarui Perusahaan
+// PUT /companies/:id
 router.put(
   '/:id',
   authHandler,
@@ -76,6 +95,11 @@ router.put(
       const { id } = req.params;
 
       await companiesService.editCompanyById(id, req.body);
+
+      await Promise.all([
+        CacheService.delete(`companies:${id}`),
+        invalidateJobRelatedCache(),
+      ]);
 
       return res.status(200).json({
         status: 'success',
@@ -87,12 +111,17 @@ router.put(
   },
 );
 
-// DELETE /companies/:id - Hapus Perusahaan
+// DELETE /companies/:id
 router.delete('/:id', authHandler, async (req, res, next) => {
   try {
     const { id } = req.params;
 
     await companiesService.deleteCompanyById(id);
+
+    await Promise.all([
+      CacheService.delete(`companies:${id}`),
+      invalidateJobRelatedCache(),
+    ]);
 
     return res.status(200).json({
       status: 'success',

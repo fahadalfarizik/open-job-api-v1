@@ -126,13 +126,18 @@ class ApplicationsService {
         a.updated_at,
         u.fullname AS user_name,
         j.title AS job_title,
-        c.name AS company_name
+        c.name AS company_name,
+        j.job_type,
+        j.experience_level,
+        j.location_type,
+        j.location_city
       FROM applications a
       JOIN users u ON u.id = a.user_id
       JOIN jobs j ON j.id = a.job_id
       JOIN companies c ON c.id = j.company_id
     `;
   }
+
 
   // Mengambil seluruh lamaran
   async getApplications() {
@@ -183,6 +188,43 @@ class ApplicationsService {
 
     return result.rows;
   }
+
+  // Mengambil informasi lamaran khusus profil pengguna
+  async getProfileApplicationsByUserId(userId) {
+    const query = {
+      text: `
+        SELECT
+          a.id,
+          a.user_id,
+          a.job_id,
+          a.status,
+          a.created_at,
+          a.updated_at,
+          u.fullname AS user_name,
+          j.title AS job_title,
+          c.name AS company_name,
+          j.job_type,
+          j.experience_level,
+          j.location_type,
+          j.location_city,
+          j.company_id,
+          j.category_id
+        FROM applications a
+        JOIN users u ON u.id = a.user_id
+        JOIN jobs j ON j.id = a.job_id
+        JOIN companies c ON c.id = j.company_id
+        WHERE a.user_id = $1
+        ORDER BY a.created_at DESC
+      `,
+      values: [userId],
+    };
+
+    const result = await this._pool.query(query);
+
+    return result.rows;
+  }
+
+
 
   // Mengambil lamaran berdasarkan ID pekerjaan
   async getApplicationsByJobId(jobId) {

@@ -1,5 +1,7 @@
+
 import { Router } from 'express';
 import ApplicationsService from '../services/ApplicationsService.js';
+import CacheService from '../services/CacheService.js';
 import validationHandler from '../middlewares/validationHandler.js';
 import authHandler from '../middlewares/authHandler.js';
 
@@ -7,6 +9,11 @@ import {
   applicationPayloadSchema,
   applicationStatusSchema,
 } from '../validator/schemas.js';
+
+import {
+  getCachedData,
+  setCacheHeader,
+} from '../utils/cacheHelper.js';
 
 const router = Router();
 
@@ -28,6 +35,26 @@ const forbidden = (res) => {
   });
 };
 
+// Helper cache invalidation
+const invalidateApplicationCache = async ({
+  id,
+  userId,
+  jobId,
+}) => {
+  const keys = [
+    `applications:user:${userId}`,
+    `applications:job:${jobId}`,
+  ];
+
+  if (id) {
+    keys.push(`applications:${id}`);
+  }
+
+  await Promise.all(
+    keys.map((key) => CacheService.delete(key)),
+  );
+};
+
 // POST /applications
 router.post(
   '/',
@@ -37,7 +64,6 @@ router.post(
       const { id: userId } = req.user;
       const { user_id, job_id, status } = req.body;
 
-      // Mencegah pengguna melamar atas nama orang lain
       if (user_id !== userId) {
         return forbidden(res);
       }
@@ -47,6 +73,12 @@ router.post(
           job_id,
           status,
         });
+
+      await invalidateApplicationCache({
+        id: applicationId,
+        userId,
+        jobId: job_id,
+      });
 
       return res.status(201).json({
         status: 'success',
@@ -58,7 +90,7 @@ router.post(
     } catch (error) {
       return next(error);
     }
-  }
+  },
 );
 
 // GET /applications
@@ -70,7 +102,7 @@ router.get('/', async (req, res, next) => {
       role === 'admin'
         ? await ApplicationsService.getApplications()
         : await ApplicationsService.getApplicationsByUserId(
-            userId
+            userId,
           );
 
     return res.status(200).json({
@@ -89,17 +121,20 @@ router.get('/user/:userId', async (req, res, next) => {
   try {
     const { userId } = req.params;
 
-    let applications =
-      await ApplicationsService.getApplicationsByUserId(
-        userId
-      );
+    const { data, source } = await getCachedData(
+      `applications:user:${userId}`,
+      () => ApplicationsService.getApplicationsByUserId(userId),
+    );
 
-    if (req.user.role !== 'admin') {
-      applications = applications.filter(
-        (application) =>
-          application.user_id === req.user.id
-      );
-    }
+    const applications =
+      req.user.role === 'admin'
+        ? data
+        : data.filter(
+            (application) =>
+              application.user_id === req.user.id,
+          );
+
+    setCacheHeader(res, source);
 
     return res.status(200).json({
       status: 'success',
@@ -117,17 +152,20 @@ router.get('/job/:jobId', async (req, res, next) => {
   try {
     const { jobId } = req.params;
 
-    let applications =
-      await ApplicationsService.getApplicationsByJobId(
-        jobId
-      );
+    const { data, source } = await getCachedData(
+      `applications:job:${jobId}`,
+      () => ApplicationsService.getApplicationsByJobId(jobId),
+    );
 
-    if (req.user.role !== 'admin') {
-      applications = applications.filter(
-        (application) =>
-          application.user_id === req.user.id
-      );
-    }
+    const applications =
+      req.user.role === 'admin'
+        ? data
+        : data.filter(
+            (application) =>
+              application.user_id === req.user.id,
+          );
+
+    setCacheHeader(res, source);
 
     return res.status(200).json({
       status: 'success',
@@ -145,12 +183,17 @@ router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const application =
-      await ApplicationsService.getApplicationById(id);
+    const { data: application, source } =
+      await getCachedData(
+        `applications:${id}`,
+        () => ApplicationsService.getApplicationById(id),
+      );
 
     if (!canAccessApplication(req.user, application)) {
       return forbidden(res);
     }
+
+    setCacheHeader(res, source);
 
     return res.status(200).json({
       status: 'success',
@@ -179,8 +222,14 @@ router.put(
 
       await ApplicationsService.updateApplicationStatus(
         id,
-        status
+        status,
       );
+
+      await invalidateApplicationCache({
+        id,
+        userId: application.user_id,
+        jobId: application.job_id,
+      });
 
       return res.status(200).json({
         status: 'success',
@@ -189,7 +238,7 @@ router.put(
     } catch (error) {
       return next(error);
     }
-  }
+  },
 );
 
 // DELETE /applications/:id
@@ -205,6 +254,12 @@ router.delete('/:id', async (req, res, next) => {
     }
 
     await ApplicationsService.deleteApplicationById(id);
+
+    await invalidateApplicationCache({
+      id,
+      userId: application.user_id,
+      jobId: application.job_id,
+    });
 
     return res.status(200).json({
       status: 'success',

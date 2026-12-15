@@ -171,3 +171,17 @@ export const bookmarkPayloadSchema = Joi.object({
     'string.empty': 'ID pekerjaan tidak boleh kosong',
   }),
 });
+// Skema untuk memperbarui data pengguna
+export const updateUserPayloadSchema = Joi.object({
+  name: Joi.string().trim().optional().messages({
+    'string.empty': 'Nama tidak boleh kosong',
+    'string.base': 'Nama harus berupa string',
+  }),
+
+  email: Joi.string().trim().email().max(100).optional().messages({
+    'string.empty': 'Email tidak boleh kosong',
+    'string.email': 'Format email tidak valid',
+  }),
+}).min(1).messages({
+  'object.min': 'Minimal satu data pengguna harus diperbarui',
+});

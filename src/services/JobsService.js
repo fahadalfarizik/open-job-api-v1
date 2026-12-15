@@ -113,9 +113,19 @@ class JobsService {
   } = {}) {
     let text = `
       SELECT
-        jobs.*,
+        jobs.id,
+        jobs.title,
+        jobs.description,
+        jobs.company_id,
+        jobs.category_id,
         companies.name AS company_name,
-        categories.name AS category_name
+        categories.name AS category_name,
+        jobs.job_type,
+        jobs.experience_level,
+        jobs.location_type,
+        jobs.location_city,
+        jobs.status,
+        jobs.created_at
       FROM jobs
       JOIN companies
         ON jobs.company_id = companies.id

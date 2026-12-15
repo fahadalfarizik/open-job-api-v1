@@ -11,14 +11,17 @@ class CategoriesService {
 
   async addCategory({ name }) {
     const id = `category-${nanoid(16)}`;
+    const createdAt = new Date().toISOString();
 
     const query = {
       text: `
-        INSERT INTO categories (id, name)
-        VALUES ($1, $2)
+        INSERT INTO categories (
+          id, name, created_at, updated_at
+        )
+        VALUES ($1, $2, $3, $4)
         RETURNING id
       `,
-      values: [id, name],
+      values: [id, name, createdAt, createdAt],
     };
 
     const result = await this._pool.query(query);
@@ -31,16 +34,21 @@ class CategoriesService {
   }
 
   async getCategories() {
-    const result = await this._pool.query(
-      'SELECT id, name FROM categories'
-    );
+    const result = await this._pool.query(`
+      SELECT id, name, created_at, updated_at
+      FROM categories
+    `);
 
     return result.rows;
   }
 
   async getCategoryById(id) {
     const query = {
-      text: 'SELECT id, name FROM categories WHERE id = $1',
+      text: `
+        SELECT id, name
+        FROM categories
+        WHERE id = $1
+      `,
       values: [id],
     };
 
@@ -54,14 +62,16 @@ class CategoriesService {
   }
 
   async editCategoryById(id, { name }) {
+    const updatedAt = new Date().toISOString();
+
     const query = {
       text: `
         UPDATE categories
-        SET name = $1
-        WHERE id = $2
+        SET name = $1, updated_at = $2
+        WHERE id = $3
         RETURNING id
       `,
-      values: [name, id],
+      values: [name, updatedAt, id],
     };
 
     const result = await this._pool.query(query);
@@ -75,7 +85,11 @@ class CategoriesService {
 
   async deleteCategoryById(id) {
     const query = {
-      text: 'DELETE FROM categories WHERE id = $1 RETURNING id',
+      text: `
+        DELETE FROM categories
+        WHERE id = $1
+        RETURNING id
+      `,
       values: [id],
     };
 

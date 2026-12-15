@@ -4,6 +4,10 @@ import CategoriesService from '../services/CategoriesService.js';
 import validationHandler from '../middlewares/validationHandler.js';
 import authHandler from '../middlewares/authHandler.js';
 import { categoryPayloadSchema } from '../validator/schemas.js';
+import {
+  invalidateBookmarksCache,
+  invalidateJobRelatedCache,
+} from '../utils/cacheInvalidation.js';
 
 const router = Router();
 
@@ -77,6 +81,8 @@ router.put(
 
       await CategoriesService.editCategoryById(id, { name });
 
+      await invalidateBookmarksCache();
+
       return res.status(200).json({
         status: 'success',
         message: 'Kategori berhasil diperbarui',
@@ -93,6 +99,8 @@ router.delete('/:id', authHandler, async (req, res, next) => {
     const { id } = req.params;
 
     await CategoriesService.deleteCategoryById(id);
+
+    await invalidateJobRelatedCache();
 
     return res.status(200).json({
       status: 'success',

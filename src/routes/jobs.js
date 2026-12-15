@@ -7,6 +7,10 @@ import InvariantError from '../exceptions/InvariantError.js';
 import BookmarksService from '../services/BookmarksService.js';
 
 import {
+  invalidateJobRelatedCache,
+} from '../utils/cacheInvalidation.js';
+
+import {
   jobPayloadSchema,
   jobQuerySchema,
 } from '../validator/schemas.js';
@@ -133,6 +137,8 @@ router.put(
 
       await JobsService.editJobById(id, req.body);
 
+      await invalidateJobRelatedCache();
+
       return res.status(200).json({
         status: 'success',
         message: 'Pekerjaan berhasil diperbarui',
@@ -149,6 +155,8 @@ router.delete('/:id', authHandler, async (req, res, next) => {
     const { id } = req.params;
 
     await JobsService.deleteJobById(id);
+
+    await invalidateJobRelatedCache();
 
     return res.status(200).json({
       status: 'success',

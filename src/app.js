@@ -1,6 +1,9 @@
+
 import 'dotenv/config';
 import express from 'express';
 import errorHandler from './middlewares/errorHandler.js';
+
+import CacheService from './services/CacheService.js';
 
 import usersRoutes from './routes/users.js';
 import authenticationsRoutes from './routes/authentications.js';
@@ -13,6 +16,7 @@ import bookmarksRoutes from './routes/bookmarks.js';
 import documentsRoutes from './routes/documents.js';
 
 const app = express();
+
 app.use(express.json());
 
 // Registrasi Rute API
@@ -30,8 +34,22 @@ app.use('/documents', documentsRoutes);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+
+const startServer = async () => {
+  try {
+    await CacheService.connect();
+
+    console.log('Redis connected successfully');
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
 
 export default app;

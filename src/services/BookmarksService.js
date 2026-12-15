@@ -2,6 +2,7 @@ import { nanoid } from 'nanoid';
 import pool from '../config/database.js';
 import InvariantError from '../exceptions/InvariantError.js';
 import NotFoundError from '../exceptions/NotFoundError.js';
+import CacheService from './CacheService.js';
 
 class BookmarksService {
   constructor() {
@@ -47,6 +48,7 @@ class BookmarksService {
         'Pekerjaan sudah ada di dalam bookmark Anda'
       );
     }
+    await CacheService.delete(`bookmarks:${userId}`);
 
     return result.rows[0].id;
   }
@@ -110,6 +112,7 @@ class BookmarksService {
         'Bookmark tidak ditemukan atau sudah dihapus'
       );
     }
+    await CacheService.delete(`bookmarks:${userId}`);
   }
   // Mengambil detail bookmark milik pengguna
   async getBookmarkById(bookmarkId, userId, jobId) {

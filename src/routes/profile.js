@@ -29,7 +29,7 @@ router.get('/applications', authHandler, async (req, res, next) => {
     const { id: userId } = req.user;
 
     const applications =
-      await ApplicationsService.getApplicationsByUserId(userId);
+      await ApplicationsService.getProfileApplicationsByUserId(userId);
 
     return res.status(200).json({
       status: 'success',
