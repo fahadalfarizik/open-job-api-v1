@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import ApplicationsService from '../services/ApplicationsService.js';
 import CacheService from '../services/CacheService.js';
+import ProducerService from '../services/ProducerService.js';
 import validationHandler from '../middlewares/validationHandler.js';
 import authHandler from '../middlewares/authHandler.js';
 
@@ -80,11 +81,18 @@ router.post(
         jobId: job_id,
       });
 
+      await ProducerService.sendApplicationNotification(
+        applicationId,
+      );
+
       return res.status(201).json({
         status: 'success',
         message: 'Lamaran berhasil dikirim',
         data: {
           id: applicationId,
+          user_id: userId,
+          job_id,
+          status,
         },
       });
     } catch (error) {
@@ -92,7 +100,6 @@ router.post(
     }
   },
 );
-
 // GET /applications
 router.get('/', async (req, res, next) => {
   try {

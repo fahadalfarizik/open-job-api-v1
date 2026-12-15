@@ -42,7 +42,7 @@ class JobsService {
     salary_max,
     is_salary_visible = false,
     status = 'open',
-  }) {
+  }, ownerId) {
     await this.verifyRelations(company_id, category_id);
 
     const id = `job-${nanoid(16)}`;
@@ -66,12 +66,13 @@ class JobsService {
           is_salary_visible,
           status,
           created_at,
-          updated_at
+          updated_at,
+          owner_id
         )
         VALUES (
           $1, $2, $3, $4, $5,
           $6, $7, $8, $9, $10,
-          $11, $12, $13, $14, $15
+          $11, $12, $13, $14, $15, $16
         )
         RETURNING id
       `,
@@ -91,6 +92,7 @@ class JobsService {
         status,
         createdAt,
         updatedAt,
+        ownerId,
       ],
     };
 
@@ -182,7 +184,21 @@ class JobsService {
     const query = {
       text: `
         SELECT
-          jobs.*,
+          jobs.id,
+          jobs.company_id,
+          jobs.category_id,
+          jobs.title,
+          jobs.description,
+          jobs.job_type,
+          jobs.experience_level,
+          jobs.location_type,
+          jobs.location_city,
+          jobs.salary_min,
+          jobs.salary_max,
+          jobs.is_salary_visible,
+          jobs.status,
+          jobs.created_at,
+          jobs.updated_at,
           companies.name AS company_name,
           categories.name AS category_name
         FROM jobs

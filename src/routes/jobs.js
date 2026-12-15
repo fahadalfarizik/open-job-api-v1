@@ -24,7 +24,7 @@ router.post(
   validationHandler(jobPayloadSchema),
   async (req, res, next) => {
     try {
-      const jobId = await JobsService.addJob(req.body);
+      const jobId = await JobsService.addJob(req.body, req.user.id);
 
       return res.status(201).json({
         status: 'success',

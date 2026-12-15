@@ -4,6 +4,7 @@ import express from 'express';
 import errorHandler from './middlewares/errorHandler.js';
 
 import CacheService from './services/CacheService.js';
+import ProducerService from './services/ProducerService.js';
 
 import usersRoutes from './routes/users.js';
 import authenticationsRoutes from './routes/authentications.js';
@@ -40,6 +41,10 @@ const startServer = async () => {
     await CacheService.connect();
 
     console.log('Redis connected successfully');
+
+    await ProducerService.connect();
+
+    console.log('RabbitMQ connected successfully');
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
