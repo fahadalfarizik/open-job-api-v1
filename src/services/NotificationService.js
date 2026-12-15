@@ -1,4 +1,4 @@
-﻿import nodemailer from 'nodemailer';
+import nodemailer from 'nodemailer';
 import pool from '../config/database.js';
 
 class NotificationService {
@@ -81,5 +81,3 @@ class NotificationService {
 }
 
 export default new NotificationService();
-
-
