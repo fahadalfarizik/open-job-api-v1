@@ -6,8 +6,7 @@
     "start": "node src/app.js",
     "dev": "node --watch src/app.js",
     "start:dev": "node --watch src/app.js",
-    "migrate": "node-pg-migrate",
-    "consumer": "node src/consumer/index.js"
+    "migrate": "node-pg-migrate"
   },
   "dependencies": {
     "amqplib": "^2.4.4",
@@ -18,7 +17,6 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.5.0",
     "nanoid": "^3.3.7",
-    "nodemailer": "^10.6.7",
     "pg": "^8.11.5",
     "redis": "^4.7.1"
   },

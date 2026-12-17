@@ -1,6 +1,6 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 import amqp from 'amqplib';
-import NotificationService from '../services/NotificationService.js';
+import NotificationService from './services/NotificationService.js';
 
 const startConsumer = async () => {
   const queue = process.env.RABBITMQ_QUEUE
